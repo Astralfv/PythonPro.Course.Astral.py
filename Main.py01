@@ -1,0 +1,111 @@
+import pygame
+import random
+import sys
+
+# ---------------- SETUP ----------------
+pygame.init()
+WIDTH, HEIGHT = 360, 640
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Flippy Net")
+
+clock = pygame.time.Clock()
+font = pygame.font.SysFont(None, 48)
+small_font = pygame.font.SysFont(None, 28)
+
+# Colors
+BG_COLOR = (120, 200, 80)
+PLAYER_COLOR = (255, 255, 255)
+NET_COLOR = (0, 160, 0)
+TEXT_COLOR = (255, 255, 255)
+
+# ---------------- GAME VARIABLES ----------------
+def reset_game():
+    global y, velocity, net_x, net_height, score, game_over
+    y = HEIGHT // 2
+    velocity = 0
+    net_x = WIDTH
+    net_height = random.randint(120, 360)
+    score = 0
+    game_over = False
+
+# Player
+x = 80
+y = HEIGHT // 2
+radius = 12
+gravity = 0.5
+jump_strength = -8
+velocity = 0
+
+# Net
+net_width = 60
+gap = 160
+net_x = WIDTH
+net_height = random.randint(120, 360)
+speed = 3
+
+score = 0
+game_over = False
+
+reset_game()
+
+# ---------------- MAIN LOOP ----------------
+running = True
+while running:
+    clock.tick(60)
+    screen.fill(BG_COLOR)
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if game_over:
+                reset_game()
+            else:
+                velocity = jump_strength
+
+    if not game_over:
+        # Physics
+        velocity += gravity
+        y += velocity
+
+        # Move net
+        net_x -= speed
+        if net_x < -net_width:
+            net_x = WIDTH
+            net_height = random.randint(120, 360)
+            score += 1
+
+        # Collision with screen
+        if y - radius < 0 or y + radius > HEIGHT:
+            game_over = True
+
+        # Collision with net
+        if x + radius > net_x and x - radius < net_x + net_width:
+            if y - radius < net_height or y + radius > net_height + gap:
+                game_over = True
+
+    # Draw player
+    pygame.draw.circle(screen, PLAYER_COLOR, (x, int(y)), radius)
+
+    # Draw net (top & bottom)
+    pygame.draw.rect(screen, NET_COLOR, (net_x, 0, net_width, net_height))
+    pygame.draw.rect(
+        screen,
+        NET_COLOR,
+        (net_x, net_height + gap, net_width, HEIGHT)
+    )
+
+    # Score
+    score_text = font.render(str(score), True, TEXT_COLOR)
+    screen.blit(score_text, (WIDTH // 2 - score_text.get_width() // 2, 20))
+
+    # Game over screen
+    if game_over:
+        over_text = font.render("GAME OVER", True, TEXT_COLOR)
+        retry_text = small_font.render("Click to retry", True, TEXT_COLOR)
+        screen.blit(over_text, (WIDTH // 2 - over_text.get_width() // 2, HEIGHT // 2 - 40))
+        screen.blit(retry_text, (WIDTH // 2 - retry_text.get_width() // 2, HEIGHT // 2 + 10))
+
+    pygame.display.update()
